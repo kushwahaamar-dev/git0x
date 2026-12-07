@@ -7,7 +7,6 @@ export function generateNodeHook(options = {}) {
     const {
         blockCommit = true,
         showSuggestions = true,
-        patterns = 'all'
     } = options;
 
     return `#!/usr/bin/env node
@@ -249,7 +248,7 @@ SECRET_PATTERNS = {
         'severity': 'critical'
     },
     'mongodb_url': {
-        'pattern': r'mongodb(\\+srv)?://[^\\s"\']+:[^\\s"\']+@[^\\s"\']+',
+        'pattern': r'mongodb(\\+srv)?://[^\\s"\\']+:[^\\s"\\']+@[^\\s"\\']+',
         'name': 'MongoDB URL',
         'severity': 'critical'
     }

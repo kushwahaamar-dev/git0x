@@ -247,6 +247,7 @@ export const SECRET_PATTERNS = {
         description: 'Heroku API key (UUID format).',
         remediation: 'Regenerate in Heroku Account Settings.',
         contextRequired: ['heroku', 'api_key', 'authorization'],
+        allowUUID: true,
     },
 
     // ===== Discord =====
@@ -317,7 +318,7 @@ export function getPatternKeys() {
  */
 export function getPatternsBySeverity(severity) {
     return Object.entries(SECRET_PATTERNS)
-        .filter(([_, config]) => config.severity === severity)
+        .filter(([, config]) => config.severity === severity)
         .map(([key]) => key);
 }
 

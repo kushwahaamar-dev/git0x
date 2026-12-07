@@ -17,7 +17,8 @@ const navItems = [
     { to: '/hooks', icon: GitBranch, label: 'Git Hooks' },
 ];
 
-function NavItem({ to, icon: Icon, label }) {
+function NavItem({ to, icon, label }) {
+    const Icon = icon;
     return (
         <NavLink
             to={to}

@@ -144,7 +144,7 @@ export async function getSettings() {
         const store = await getStore(STORES.settings);
         const record = await promisify(store.get('userSettings'));
         return { ...DEFAULT_SETTINGS, ...(record?.value || {}) };
-    } catch (e) {
+    } catch {
         return DEFAULT_SETTINGS;
     }
 }
@@ -167,7 +167,7 @@ export async function getAnalytics() {
         const store = await getStore(STORES.analytics);
         const record = await promisify(store.get('stats'));
         return record?.value || { totalScans: 0, totalFindings: 0, bySeverity: {} };
-    } catch (e) {
+    } catch {
         return { totalScans: 0, totalFindings: 0, bySeverity: {} };
     }
 }

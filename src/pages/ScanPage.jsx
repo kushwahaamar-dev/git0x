@@ -7,11 +7,11 @@ import {
     Loader2,
     AlertCircle,
     FileCode2,
-    Gauge,
     Cpu,
     Fingerprint
 } from 'lucide-react';
 import { Button, Card, CardContent, Input } from '../components/ui';
+import { saveScanResult, updateAnalytics } from '../lib/storage';
 
 export default function ScanPage() {
     const navigate = useNavigate();
@@ -31,7 +31,6 @@ export default function ScanPage() {
         try {
             const { scanGitHubRepo } = await import('../lib/github/api');
             const { scanFiles } = await import('../lib/scanner/client');
-            const { saveScanResult, updateAnalytics } = await import('../lib/storage');
 
             const repoData = await scanGitHubRepo(url, (p) => setStatus(p.message));
             setStatus('Scanning files (background thread)...');
@@ -65,7 +64,6 @@ export default function ScanPage() {
 
         try {
             const { scanFiles } = await import('../lib/scanner/client');
-            const { saveScanResult, updateAnalytics } = await import('../lib/storage');
 
             const contents = await Promise.all(
                 Array.from(files).map(async (f) => ({

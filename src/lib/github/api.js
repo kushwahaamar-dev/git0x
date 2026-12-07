@@ -11,8 +11,8 @@ const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com';
 export function parseGitHubUrl(url) {
     // Support various URL formats
     const patterns = [
-        /github\.com\/([^\/]+)\/([^\/\?\#]+)/,  // https://github.com/owner/repo
-        /github\.com:([^\/]+)\/([^\/\.\?\#]+)/,  // git@github.com:owner/repo
+        /github\.com\/([^/]+)\/([^/?#]+)/,  // https://github.com/owner/repo
+        /github\.com:([^/]+)\/([^/.?#]+)/,  // git@github.com:owner/repo
     ];
 
     for (const pattern of patterns) {
