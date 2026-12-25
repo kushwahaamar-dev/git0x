@@ -68,7 +68,6 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-5">
-                {/* Scanner settings */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -130,7 +129,6 @@ export default function SettingsPage() {
                     </CardContent>
                 </Card>
 
-                {/* Stats */}
                 {analytics && (
                     <Card>
                         <CardHeader>
@@ -161,7 +159,6 @@ export default function SettingsPage() {
                     </Card>
                 )}
 
-                {/* Data management */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">

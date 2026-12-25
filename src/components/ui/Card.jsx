@@ -43,13 +43,4 @@ export const CardContent = forwardRef(({ className = '', ...props }, ref) => (
 ));
 CardContent.displayName = 'CardContent';
 
-export const CardFooter = forwardRef(({ className = '', ...props }, ref) => (
-    <div
-        ref={ref}
-        className={`px-5 pb-5 pt-2 flex items-center border-t border-[var(--color-border-subtle)] ${className}`}
-        {...props}
-    />
-));
-CardFooter.displayName = 'CardFooter';
-
 export default Card;

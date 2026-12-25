@@ -33,7 +33,6 @@ export default function HooksPage() {
 
     return (
         <div className="p-8 max-w-5xl mx-auto">
-            {/* Header */}
             <div className="mb-8">
                 <h1 className="text-2xl font-semibold text-[var(--color-text)] mb-2">Git Hooks</h1>
                 <p className="text-[var(--color-text-muted)]">
@@ -42,9 +41,7 @@ export default function HooksPage() {
             </div>
 
             <div className="grid lg:grid-cols-2 gap-6">
-                {/* Configuration */}
                 <div className="space-y-6">
-                    {/* Language */}
                     <Card>
                         <CardHeader>
                             <CardTitle>Runtime</CardTitle>
@@ -72,7 +69,6 @@ export default function HooksPage() {
                         </CardContent>
                     </Card>
 
-                    {/* Options */}
                     <Card>
                         <CardHeader>
                             <CardTitle>Behavior</CardTitle>
@@ -106,7 +102,6 @@ export default function HooksPage() {
                         </CardContent>
                     </Card>
 
-                    {/* Installation */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -125,7 +120,6 @@ chmod +x .git/hooks/pre-commit`}
                     </Card>
                 </div>
 
-                {/* Generated code */}
                 <Card className="flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>

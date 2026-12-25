@@ -217,7 +217,7 @@ def verify_entropy_bounds() -> bool:
 
 def verify_line_number_binary_search() -> bool:
     """
-    Invariant 5: getLineNumber(lineStarts, index) binary search exactness.
+    Invariant 5: lineNumberAt(lineStarts, index) binary search exactness.
     For any strictly increasing lineStarts[0..L-1] with lineStarts[0] == 0
     and any 0 <= index < contentLen (with lineStarts[L-1] < contentLen),
     the binary search returns `line` in [1, L] such that:
@@ -276,33 +276,6 @@ def verify_line_number_binary_search() -> bool:
     return all_ok
 
 
-def verify_scan_summary_accounting() -> bool:
-    """
-    Invariant 6: scanFiles summary accounting invariants.
-    """
-    total_files = Int("total_files")
-    scanned_files = Int("scanned_files")
-    skipped_files = total_files - scanned_files
-
-    c, h, m, l = Int("critical"), Int("high"), Int("medium"), Int("low")
-    total_findings = c + h + m + l
-
-    s = Solver()
-    s.add(total_files >= 0, scanned_files >= 0, scanned_files <= total_files)
-    s.add(c >= 0, h >= 0, m >= 0, l >= 0)
-    s.add(
-        Not(
-            And(
-                skipped_files >= 0,
-                scanned_files + skipped_files == total_files,
-                total_findings >= 0,
-                c + h + m + l == total_findings,
-            )
-        )
-    )
-    return prove_unsat("scanFiles summary accounting (file counts & severity sum)", s)
-
-
 def main() -> int:
     results = [
         verify_redaction_safety(),
@@ -310,7 +283,6 @@ def main() -> int:
         verify_confidence_bounds_and_monotonicity(),
         verify_entropy_bounds(),
         verify_line_number_binary_search(),
-        verify_scan_summary_accounting(),
     ]
     passed = sum(results)
     total = len(results)

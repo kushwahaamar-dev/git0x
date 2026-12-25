@@ -5,18 +5,16 @@
  */
 
 let worker = null;
+let workerFailed = false;
 let messageId = 0;
 const pendingMessages = new Map();
 const progressCallbacks = new Map();
 
-/**
- * Initialize the worker
- */
 function initWorker() {
+    if (workerFailed) return null;
     if (worker) return worker;
 
     try {
-        // Create worker from module
         worker = new Worker(
             new URL('./worker.js', import.meta.url),
             { type: 'module' }
@@ -25,10 +23,7 @@ function initWorker() {
         worker.onmessage = (event) => {
             const { id, type, payload } = event.data;
 
-            if (type === 'ready') {
-                console.log('[Scanner] Worker ready');
-                return;
-            }
+            if (type === 'ready') return;
 
             if (type === 'progress') {
                 const callback = progressCallbacks.get(id);
@@ -50,7 +45,19 @@ function initWorker() {
         };
 
         worker.onerror = (error) => {
-            console.error('[Scanner] Worker error:', error);
+            console.error('[Scanner] Worker error, using main thread:', error);
+            workerFailed = true;
+            worker.terminate();
+            worker = null;
+
+            const stranded = [...pendingMessages.entries()];
+            pendingMessages.clear();
+            for (const [id, pending] of stranded) {
+                const onProgress = progressCallbacks.get(id);
+                progressCallbacks.delete(id);
+                runOnMainThread(pending.type, pending.payload, onProgress)
+                    .then(pending.resolve, pending.reject);
+            }
         };
 
         return worker;
@@ -60,33 +67,27 @@ function initWorker() {
     }
 }
 
-/**
- * Send message to worker and wait for response
- */
+function runOnMainThread(type, payload, onProgress) {
+    return import('./engine.js').then((engine) => {
+        switch (type) {
+            case 'scanContent':
+                return engine.scanContent(payload.content, payload.filename, payload.options);
+            case 'scanFiles':
+                return engine.scanFiles(payload.files, payload.options, onProgress);
+            default:
+                throw new Error(`Unknown type: ${type}`);
+        }
+    });
+}
+
 function sendMessage(type, payload, onProgress) {
     const w = initWorker();
 
-    // Fallback to main thread if worker unavailable
-    if (!w) {
-        return import('./engine.js').then((engine) => {
-            switch (type) {
-                case 'scanContent':
-                    return engine.scanContent(payload.content, payload.filename, payload.options);
-                case 'scanFiles':
-                    return engine.scanFiles(payload.files, payload.options, onProgress);
-                case 'quickScan':
-                    return engine.quickScan(payload.content);
-                case 'isScannableFile':
-                    return engine.isScannableFile(payload.filename);
-                default:
-                    throw new Error(`Unknown type: ${type}`);
-            }
-        });
-    }
+    if (!w) return runOnMainThread(type, payload, onProgress);
 
     return new Promise((resolve, reject) => {
         const id = ++messageId;
-        pendingMessages.set(id, { resolve, reject });
+        pendingMessages.set(id, { resolve, reject, type, payload });
 
         if (onProgress) {
             progressCallbacks.set(id, onProgress);
@@ -96,51 +97,10 @@ function sendMessage(type, payload, onProgress) {
     });
 }
 
-/**
- * Scan file content (off main thread)
- */
 export function scanContent(content, filename, options = {}) {
     return sendMessage('scanContent', { content, filename, options });
 }
 
-/**
- * Scan multiple files (off main thread)
- */
 export function scanFiles(files, options = {}, onProgress) {
     return sendMessage('scanFiles', { files, options }, onProgress);
 }
-
-/**
- * Quick scan for real-time highlighting
- * Uses main thread for low latency
- */
-export async function quickScan(content) {
-    // For real-time, we use main thread to avoid message overhead
-    const { quickScan: qs } = await import('./engine.js');
-    return qs(content);
-}
-
-/**
- * Check if file should be scanned
- */
-export function isScannableFile(filename) {
-    return sendMessage('isScannableFile', { filename });
-}
-
-/**
- * Terminate the worker (cleanup)
- */
-export function terminate() {
-    if (worker) {
-        worker.terminate();
-        worker = null;
-    }
-}
-
-export default {
-    scanContent,
-    scanFiles,
-    quickScan,
-    isScannableFile,
-    terminate,
-};

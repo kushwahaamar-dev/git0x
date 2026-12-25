@@ -10,7 +10,6 @@ import {
 } from '../src/lib/scanner/engine.js';
 import {
     calculateEntropy,
-    calculateNormalizedEntropy,
     analyzeCharacterClasses,
 } from '../src/lib/scanner/entropy.js';
 import {
@@ -20,16 +19,7 @@ import {
     isBenignVariableName,
 } from '../src/lib/scanner/filters.js';
 import { analyzeContext, extractVariableName } from '../src/lib/scanner/context.js';
-
-function createRng(seed) {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = Math.imul(s ^ (s >>> 15), 1 | s);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
+import { createRng } from './rng.mjs';
 
 function randStr(rng, alphabet, minLen, maxLen = minLen) {
     const len = minLen + Math.floor(rng() * (maxLen - minLen + 1));
@@ -71,26 +61,20 @@ test('Property: Shannon entropy bounds [0, 8] and permutation invariance (500 ra
 
     assert.equal(calculateEntropy(''), 0);
     assert.equal(calculateEntropy(null), 0);
-    assert.equal(calculateNormalizedEntropy(''), 0);
-    assert.equal(calculateNormalizedEntropy('a'), 0);
 
     for (let i = 0; i < 500; i++) {
         const s = randStr(rng, ASCII_PRINTABLE, 1, 200);
         const h = calculateEntropy(s);
-        const hn = calculateNormalizedEntropy(s);
 
         assert.ok(Number.isFinite(h), 'entropy must be finite');
         assert.ok(h >= 0 && h <= 8 + 1e-12, `entropy ${h} out of [0, 8]`);
         assert.ok(h <= Math.log2(s.length) + 1e-12, `entropy ${h} > log2(${s.length})`);
-        assert.ok(hn >= 0 && hn <= 1 + 1e-12, `normalized entropy ${hn} out of [0, 1]`);
 
-        // Permutation invariance
         const shuffled = shuffleStr(rng, s);
         const hShuffled = calculateEntropy(shuffled);
         assert.ok(Math.abs(h - hShuffled) < 1e-11, `entropy not permutation-invariant: ${h} vs ${hShuffled}`);
     }
 
-    // Constant strings have 0 entropy
     for (let len = 1; len <= 64; len++) {
         assert.equal(calculateEntropy('Z'.repeat(len)), 0);
     }
@@ -188,7 +172,6 @@ test('Property: false-positive / allowlist invariants & isBenignVariableName reg
         assert.equal(isFalsePositive(uuid, { allowUUID: true }), false);
     }
 
-    // URLs and placeholders are always filtered
     const benignDoc = [
         'const url = "https://example.com/api/v1/resource/9f8e7d6c5b4a3210fedcba9876543210";',
         'const img = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ";',
@@ -258,7 +241,6 @@ test('Property: context modifier bounds [-50, +50], sorting, line bounds, and de
             }
         }
 
-        // quickScan also produces valid 1-based lines and masked values
         const quick = quickScan(content);
         for (const q of quick) {
             assert.ok(q.line >= 1 && q.line <= numLines);
@@ -294,7 +276,6 @@ test('Property: scanFiles summary accounting and isScannableFile invariants', as
         summary.bySeverity.low;
     assert.equal(sevSum, summary.totalFindings);
 
-    // Character class analysis invariant
     const cc = analyzeCharacterClasses('aB3!');
     assert.equal(cc.count, 4);
     assert.equal(cc.hasMultiple, true);

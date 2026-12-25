@@ -129,15 +129,3 @@ export function analyzeContext(content, _match, matchIndex, filePath = '', fileF
         confidenceModifier: Math.max(-50, Math.min(50, modifier)),
     };
 }
-
-export default {
-    extractVariableName,
-    isSecretVariableName,
-    hasSecretKeywordsNearby,
-    isComment,
-    isLoggingStatement,
-    isTestFile,
-    isSensitiveFile,
-    hasTestIndicators,
-    analyzeContext,
-};

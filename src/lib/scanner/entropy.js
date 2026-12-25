@@ -61,21 +61,6 @@ export function calculateEntropy(str) {
     return entropy > 0 ? entropy : 0;
 }
 
-/**
- * Calculate normalized entropy in [0, 1]
- */
-export function calculateNormalizedEntropy(str) {
-    if (!str || str.length <= 1) return 0;
-
-    const entropy = calculateEntropy(str);
-    const maxEntropy = Math.log2(str.length);
-
-    return maxEntropy > 0 ? Math.min(1, entropy / maxEntropy) : 0;
-}
-
-/**
- * Analyze character class diversity in a single pass
- */
 export function analyzeCharacterClasses(str) {
     let lowercase = false;
     let uppercase = false;
@@ -120,9 +105,6 @@ function calculateEntropyConfidence(str, entropy, hasContext, charClasses) {
     return Math.min(100, confidence);
 }
 
-/**
- * Check if string appears to be a real secret based on entropy analysis
- */
 export function isLikelySecret(str, content = '', matchIndex = 0) {
     if (str.length < 24) return { likely: false, reason: 'too_short' };
     if (str.length > 500) return { likely: false, reason: 'too_long' };
@@ -152,7 +134,10 @@ export function isLikelySecret(str, content = '', matchIndex = 0) {
     };
 }
 
-function buildLineStarts(content) {
+/**
+ * Build sorted array of line start offsets in O(N)
+ */
+export function buildLineStarts(content) {
     const starts = [0];
     let pos = content.indexOf('\n');
     while (pos !== -1) {
@@ -162,7 +147,10 @@ function buildLineStarts(content) {
     return starts;
 }
 
-function lineNumberAt(lineStarts, index) {
+/**
+ * 1-based line number for a character index via O(log L) binary search
+ */
+export function lineNumberAt(lineStarts, index) {
     let lo = 0;
     let hi = lineStarts.length - 1;
     while (lo <= hi) {
@@ -173,9 +161,6 @@ function lineNumberAt(lineStarts, index) {
     return lo;
 }
 
-/**
- * Find potential secrets using entropy analysis
- */
 export function findEntropySecrets(content, lineStarts = null) {
     const findings = [];
     let starts = Array.isArray(lineStarts) ? lineStarts : null;
@@ -217,11 +202,3 @@ export function findEntropySecrets(content, lineStarts = null) {
 
     return findings;
 }
-
-export default {
-    calculateEntropy,
-    calculateNormalizedEntropy,
-    analyzeCharacterClasses,
-    isLikelySecret,
-    findEntropySecrets,
-};

@@ -1,8 +1,3 @@
-// Pre-commit hook code generation for different languages
-
-/**
- * Generate Node.js pre-commit hook
- */
 export function generateNodeHook(options = {}) {
     const {
         blockCommit = true,
@@ -196,9 +191,6 @@ process.exit(0);
 `;
 }
 
-/**
- * Generate Python pre-commit hook
- */
 export function generatePythonHook(options = {}) {
     const {
         blockCommit = true,
@@ -313,16 +305,13 @@ def main():
 ${showSuggestions ? '        print("     💡 Suggestion: Move to environment variable")' : ''}
         print()
     
-    ${blockCommit ? 'return 1' : 'print("⚠️  Warning mode: Commit allowed but secrets detected!")\\n    return 0'}
+    ${blockCommit ? 'return 1' : 'print("⚠️  Warning mode: Commit allowed but secrets detected!")\n    return 0'}
 
 if __name__ == '__main__':
     sys.exit(main())
 `;
 }
 
-/**
- * Generate Bash pre-commit hook
- */
 export function generateBashHook(options = {}) {
     const { blockCommit = true } = options;
 
@@ -351,12 +340,13 @@ SECRETS_FOUND=0
 FINDINGS=""
 
 # Patterns to detect
-declare -A PATTERNS
-PATTERNS["AWS_KEY"]="AKIA[0-9A-Z]{16}"
-PATTERNS["STRIPE_KEY"]="sk_(live|test)_[0-9a-zA-Z]{24,}"
-PATTERNS["GITHUB_TOKEN"]="gh[ps]_[a-zA-Z0-9]{36,}"
-PATTERNS["PRIVATE_KEY"]="-----BEGIN.*PRIVATE KEY-----"
-PATTERNS["MONGODB_URL"]="mongodb(\\+srv)?://[^[:space:]]+"
+PATTERNS=(
+    "AWS_KEY=AKIA[0-9A-Z]{16}"
+    "STRIPE_KEY=sk_(live|test)_[0-9a-zA-Z]{24,}"
+    "GITHUB_TOKEN=gh[ps]_[a-zA-Z0-9]{36,}"
+    "PRIVATE_KEY=-----BEGIN.*PRIVATE KEY-----"
+    "MONGODB_URL=mongodb(\\+srv)?://[^[:space:]]+"
+)
 
 # Scan each staged file
 for FILE in $STAGED_FILES; do
@@ -364,8 +354,9 @@ for FILE in $STAGED_FILES; do
         continue
     fi
     
-    for PATTERN_NAME in "\${!PATTERNS[@]}"; do
-        PATTERN="\${PATTERNS[$PATTERN_NAME]}"
+    for ENTRY in "\${PATTERNS[@]}"; do
+        PATTERN_NAME="\${ENTRY%%=*}"
+        PATTERN="\${ENTRY#*=}"
         
         MATCHES=$(grep -nE "$PATTERN" "$FILE" 2>/dev/null)
         
@@ -394,13 +385,10 @@ echo "  - Fix the issues and try again"
 echo "  - Use 'git commit --no-verify' to bypass (NOT RECOMMENDED)"
 echo ""
 
-${blockCommit ? 'exit 1' : 'echo "⚠️  Warning mode: Commit allowed but secrets detected!"\\nexit 0'}
+${blockCommit ? 'exit 1' : 'echo "⚠️  Warning mode: Commit allowed but secrets detected!"\nexit 0'}
 `;
 }
 
-/**
- * Generate hook based on language
- */
 export function generateHook(language, options = {}) {
     switch (language) {
         case 'nodejs':
@@ -415,55 +403,3 @@ export function generateHook(language, options = {}) {
             return generateBashHook(options);
     }
 }
-
-/**
- * Generate installation instructions
- */
-export function getInstallInstructions(language) {
-    const base = `
-## Installation
-
-1. Navigate to your repository root
-2. Create the hooks directory if it doesn't exist:
-   \`\`\`bash
-   mkdir -p .git/hooks
-   \`\`\`
-3. Create the pre-commit hook file:
-   \`\`\`bash
-   touch .git/hooks/pre-commit
-   \`\`\`
-4. Copy the generated code into the file
-5. Make it executable:
-   \`\`\`bash
-   chmod +x .git/hooks/pre-commit
-   \`\`\`
-`;
-
-    const languageSpecific = {
-        nodejs: `
-### Node.js Requirements
-- Node.js 14+ must be installed
-- No additional dependencies required
-`,
-        python: `
-### Python Requirements
-- Python 3.6+ must be installed
-- No additional dependencies required
-`,
-        bash: `
-### Bash Requirements
-- Works on macOS, Linux, and WSL
-- No additional dependencies
-`
-    };
-
-    return base + (languageSpecific[language] || languageSpecific.bash);
-}
-
-export default {
-    generateHook,
-    generateNodeHook,
-    generatePythonHook,
-    generateBashHook,
-    getInstallInstructions
-};

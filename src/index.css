@@ -57,20 +57,6 @@ body {
   line-height: 1.6;
 }
 
-/* Typography utilities */
-.text-primary {
-  color: var(--color-text);
-}
-
-.text-secondary {
-  color: var(--color-text-secondary);
-}
-
-.text-muted {
-  color: var(--color-text-muted);
-}
-
-/* Refined scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -89,18 +75,6 @@ body {
   background: var(--color-text-muted);
 }
 
-/* Focus states */
-.focus-ring:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
-}
-
-/* Transitions */
-.transition-base {
-  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Selection */
 ::selection {
   background: var(--color-accent);
   color: white;

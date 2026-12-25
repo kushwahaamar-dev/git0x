@@ -1,18 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import { scanContent, quickScan } from '../src/lib/scanner/engine.js';
-import { calculateEntropy, findEntropySecrets } from '../src/lib/scanner/entropy.js';
+import { calculateEntropy, findEntropySecrets, buildLineStarts } from '../src/lib/scanner/entropy.js';
 import { isFalsePositive } from '../src/lib/scanner/filters.js';
-
-// Deterministic PRNG (Mulberry32) so benchmark corpus is 100% repeatable
-function createRng(seed) {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = Math.imul(s ^ (s >>> 15), 1 | s);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
+import { createRng } from '../tests/rng.mjs';
 
 function randomFrom(rng, alphabet, len) {
     let out = '';
@@ -141,7 +131,7 @@ await bench('quickScan (patterns only)', () => {
 await bench('findEntropySecrets', () => {
     let count = 0;
     for (const f of files) {
-        count += findEntropySecrets(f.content, f.name).length;
+        count += findEntropySecrets(f.content, buildLineStarts(f.content)).length;
     }
     return count;
 }, 15, 3);
