@@ -130,7 +130,6 @@ export default function ResultsPage() {
 
     return (
         <div className="p-8 max-w-4xl mx-auto">
-            {/* Header */}
             <div className="flex items-start justify-between mb-8">
                 <div>
                     <button
@@ -160,7 +159,6 @@ export default function ResultsPage() {
                 </Button>
             </div>
 
-            {/* Stats */}
             <div className="grid grid-cols-5 gap-3 mb-8">
                 <StatCard label="Total findings" value={findings.length} />
                 <StatCard label="Critical" value={grouped.critical?.length || 0} variant="critical" />
@@ -169,7 +167,6 @@ export default function ResultsPage() {
                 <StatCard label="Low" value={grouped.low?.length || 0} variant="low" />
             </div>
 
-            {/* Findings */}
             {findings.length === 0 ? (
                 <Card>
                     <CardContent className="py-16 text-center">

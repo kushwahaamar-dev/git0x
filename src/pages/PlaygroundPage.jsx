@@ -43,9 +43,7 @@ export default function PlaygroundPage() {
 
     return (
         <div className="flex h-full">
-            {/* Editor panel */}
             <div className="flex-1 flex flex-col border-r border-[var(--color-border-subtle)]">
-                {/* Toolbar */}
                 <div className="h-12 px-4 flex items-center justify-between border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]">
                     <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
                         <SquareTerminal className="h-4 w-4" strokeWidth={1.5} />
@@ -62,9 +60,7 @@ export default function PlaygroundPage() {
                     </div>
                 </div>
 
-                {/* Editor */}
                 <div className="flex-1 flex overflow-hidden">
-                    {/* Line numbers */}
                     <div className="w-12 py-4 text-right pr-3 select-none bg-[var(--color-bg-subtle)] border-r border-[var(--color-border-subtle)] overflow-hidden">
                         {Array.from({ length: lineCount }, (_, i) => (
                             <div
@@ -79,7 +75,6 @@ export default function PlaygroundPage() {
                         ))}
                     </div>
 
-                    {/* Textarea */}
                     <textarea
                         ref={textareaRef}
                         value={code}
@@ -91,9 +86,7 @@ export default function PlaygroundPage() {
                 </div>
             </div>
 
-            {/* Findings panel */}
             <div className="w-80 flex flex-col bg-[var(--color-bg-subtle)]">
-                {/* Header */}
                 <div className="h-12 px-4 flex items-center justify-between border-b border-[var(--color-border-subtle)]">
                     <span className="text-sm font-medium text-[var(--color-text)]">Findings</span>
                     <span className={`
@@ -107,7 +100,6 @@ export default function PlaygroundPage() {
                     </span>
                 </div>
 
-                {/* List */}
                 <div className="flex-1 overflow-auto p-3 space-y-2">
                     {findings.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center text-center p-4">

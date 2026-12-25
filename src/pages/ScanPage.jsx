@@ -104,7 +104,6 @@ export default function ScanPage() {
                 </p>
             </div>
 
-            {/* GitHub URL */}
             <Card className="mb-5">
                 <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-4">
@@ -153,7 +152,6 @@ export default function ScanPage() {
                 </CardContent>
             </Card>
 
-            {/* File Upload */}
             <Card>
                 <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-4">
@@ -198,7 +196,6 @@ export default function ScanPage() {
                 </CardContent>
             </Card>
 
-            {/* Quick stats */}
             <div className="mt-8 grid grid-cols-3 gap-4">
                 {[
                     { label: 'Detection Patterns', value: '30+', icon: Fingerprint, color: 'text-violet-400' },
