@@ -4,7 +4,6 @@
  */
 
 export const SECRET_PATTERNS = {
-    // ===== AWS =====
     aws_access_key: {
         name: 'AWS Access Key ID',
         pattern: /(?<![A-Z0-9])(AKIA[0-9A-Z]{16})(?![A-Z0-9])/g,
@@ -24,7 +23,6 @@ export const SECRET_PATTERNS = {
         validate: (match) => match.length === 40,
     },
 
-    // ===== Stripe =====
     stripe_live_key: {
         name: 'Stripe Live Secret Key',
         pattern: /sk_live_[0-9a-zA-Z]{24,}/g,
@@ -51,7 +49,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Revoke and rotate in Stripe Dashboard.',
     },
 
-    // ===== GitHub =====
     github_pat: {
         name: 'GitHub Personal Access Token',
         pattern: /ghp_[A-Za-z0-9]{36}/g,
@@ -85,7 +82,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Revoke immediately in GitHub app settings.',
     },
 
-    // ===== GitLab =====
     gitlab_pat: {
         name: 'GitLab Personal Access Token',
         pattern: /glpat-[A-Za-z0-9\-_]{20,}/g,
@@ -94,7 +90,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Revoke in GitLab User Settings > Access Tokens.',
     },
 
-    // ===== Slack =====
     slack_token: {
         name: 'Slack Token',
         pattern: /xox[baprs]-[0-9]{10,}-[0-9a-zA-Z]{10,}/g,
@@ -111,7 +106,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Delete and recreate webhook in Slack app configuration.',
     },
 
-    // ===== Google =====
     google_api_key: {
         name: 'Google API Key',
         pattern: /AIza[0-9A-Za-z\-_]{35}/g,
@@ -128,7 +122,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Rotate in Google Cloud Console > APIs & Services > Credentials.',
     },
 
-    // ===== Database URLs =====
     mongodb_url: {
         name: 'MongoDB Connection String',
         pattern: /mongodb(?:\+srv)?:\/\/[^:]+:[^@]+@[^\s"']+/g,
@@ -161,7 +154,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Change Redis password and update environment variables.',
     },
 
-    // ===== JWT =====
     jwt_token: {
         name: 'JSON Web Token',
         pattern: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
@@ -170,7 +162,6 @@ export const SECRET_PATTERNS = {
         remediation: 'If this is a long-lived token, rotate it. Use short expiration times.',
     },
 
-    // ===== Private Keys =====
     private_key_rsa: {
         name: 'RSA Private Key',
         pattern: /-----BEGIN RSA PRIVATE KEY-----[\s\S]+?-----END RSA PRIVATE KEY-----/g,
@@ -203,7 +194,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Rotate the key and update all dependent services.',
     },
 
-    // ===== SendGrid =====
     sendgrid_api_key: {
         name: 'SendGrid API Key',
         pattern: /SG\.[A-Za-z0-9\-_]{22}\.[A-Za-z0-9\-_]{43}/g,
@@ -212,7 +202,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Delete key in SendGrid and create new one with minimal permissions.',
     },
 
-    // ===== Twilio =====
     twilio_api_key: {
         name: 'Twilio API Key',
         pattern: /SK[0-9a-fA-F]{32}/g,
@@ -221,7 +210,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Revoke in Twilio Console and create new restricted key.',
     },
 
-    // ===== NPM =====
     npm_token: {
         name: 'NPM Access Token',
         pattern: /npm_[A-Za-z0-9]{36}/g,
@@ -230,7 +218,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Revoke at npmjs.com/settings/tokens.',
     },
 
-    // ===== PyPI =====
     pypi_token: {
         name: 'PyPI API Token',
         pattern: /pypi-AgEI[A-Za-z0-9\-_]{50,}/g,
@@ -239,7 +226,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Delete token at pypi.org/manage/account/token.',
     },
 
-    // ===== Heroku =====
     heroku_api_key: {
         name: 'Heroku API Key',
         pattern: /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g,
@@ -250,7 +236,6 @@ export const SECRET_PATTERNS = {
         allowUUID: true,
     },
 
-    // ===== Discord =====
     discord_token: {
         name: 'Discord Bot Token',
         pattern: /[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{27}/g,
@@ -267,7 +252,6 @@ export const SECRET_PATTERNS = {
         remediation: 'Delete and recreate webhook in Discord server settings.',
     },
 
-    // ===== Generic Patterns =====
     generic_api_key: {
         name: 'Generic API Key',
         pattern: /(?:api[_-]?key|apikey)['":\s]*[=:]\s*['"]([A-Za-z0-9\-_]{20,})['"]?/gi,
@@ -305,21 +289,3 @@ export const SECRET_PATTERNS = {
         extractGroup: 1,
     },
 };
-
-/**
- * Get all pattern keys
- */
-export function getPatternKeys() {
-    return Object.keys(SECRET_PATTERNS);
-}
-
-/**
- * Get pattern by severity
- */
-export function getPatternsBySeverity(severity) {
-    return Object.entries(SECRET_PATTERNS)
-        .filter(([, config]) => config.severity === severity)
-        .map(([key]) => key);
-}
-
-export default SECRET_PATTERNS;

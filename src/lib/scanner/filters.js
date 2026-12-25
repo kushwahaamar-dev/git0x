@@ -120,13 +120,3 @@ export function isFalsePositive(str, context = {}) {
 
     return false;
 }
-
-export default {
-    isUUID,
-    isHash,
-    isPlaceholder,
-    hasNonSecretPrefix,
-    isBenignVariableName,
-    isEncodedBinary,
-    isFalsePositive,
-};

@@ -14,9 +14,6 @@ const STORES = {
 
 let dbPromise = null;
 
-/**
- * Open/initialize the database
- */
 function openDB() {
     if (dbPromise) return dbPromise;
 
@@ -51,18 +48,12 @@ function openDB() {
     return dbPromise;
 }
 
-/**
- * Get a transaction and store
- */
 async function getStore(storeName, mode = 'readonly') {
     const db = await openDB();
     const tx = db.transaction(storeName, mode);
     return tx.objectStore(storeName);
 }
 
-/**
- * Wrap IDB request in a promise
- */
 function promisify(request) {
     return new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
@@ -70,11 +61,6 @@ function promisify(request) {
     });
 }
 
-// ========== SCAN RESULTS ==========
-
-/**
- * Save a scan result
- */
 export async function saveScanResult(result) {
     const store = await getStore(STORES.scans, 'readwrite');
     const record = {
@@ -85,9 +71,6 @@ export async function saveScanResult(result) {
     return { ...record, id };
 }
 
-/**
- * Get all scan results (sorted by timestamp desc)
- */
 export async function getAllScanResults() {
     const store = await getStore(STORES.scans);
     const index = store.index('timestamp');
@@ -95,39 +78,10 @@ export async function getAllScanResults() {
     return results.reverse(); // Most recent first
 }
 
-/**
- * Get recent scans (limited)
- */
-export async function getRecentScans(limit = 10) {
-    const all = await getAllScanResults();
-    return all.slice(0, limit);
-}
-
-/**
- * Get a single scan by ID
- */
-export async function getScanById(id) {
-    const store = await getStore(STORES.scans);
-    return promisify(store.get(id));
-}
-
-/**
- * Delete a scan
- */
-export async function deleteScan(id) {
-    const store = await getStore(STORES.scans, 'readwrite');
-    return promisify(store.delete(id));
-}
-
-/**
- * Clear all scans
- */
 export async function clearAllScans() {
     const store = await getStore(STORES.scans, 'readwrite');
     return promisify(store.clear());
 }
-
-// ========== SETTINGS ==========
 
 const DEFAULT_SETTINGS = {
     minConfidence: 50,
@@ -136,9 +90,6 @@ const DEFAULT_SETTINGS = {
     theme: 'dark',
 };
 
-/**
- * Get all settings
- */
 export async function getSettings() {
     try {
         const store = await getStore(STORES.settings);
@@ -149,19 +100,11 @@ export async function getSettings() {
     }
 }
 
-/**
- * Save settings
- */
 export async function saveSettings(settings) {
     const store = await getStore(STORES.settings, 'readwrite');
     return promisify(store.put({ key: 'userSettings', value: settings }));
 }
 
-// ========== ANALYTICS ==========
-
-/**
- * Get analytics data
- */
 export async function getAnalytics() {
     try {
         const store = await getStore(STORES.analytics);
@@ -172,9 +115,6 @@ export async function getAnalytics() {
     }
 }
 
-/**
- * Update analytics after a scan
- */
 export async function updateAnalytics(scanResult) {
     const current = await getAnalytics();
 
@@ -195,11 +135,6 @@ export async function updateAnalytics(scanResult) {
     return updated;
 }
 
-// ========== DATA MANAGEMENT ==========
-
-/**
- * Export all data
- */
 export async function exportData() {
     const scans = await getAllScanResults();
     const settings = await getSettings();
@@ -214,24 +149,6 @@ export async function exportData() {
     };
 }
 
-/**
- * Import data
- */
-export async function importData(data) {
-    if (data.scans) {
-        const store = await getStore(STORES.scans, 'readwrite');
-        for (const scan of data.scans) {
-            await promisify(store.add(scan));
-        }
-    }
-    if (data.settings) {
-        await saveSettings(data.settings);
-    }
-}
-
-/**
- * Clear all data
- */
 export async function clearAllData() {
     await clearAllScans();
     const settingsStore = await getStore(STORES.settings, 'readwrite');
@@ -269,19 +186,3 @@ export async function migrateFromLocalStorage() {
 
 // Run migration on load
 migrateFromLocalStorage();
-
-export default {
-    saveScanResult,
-    getAllScanResults,
-    getRecentScans,
-    getScanById,
-    deleteScan,
-    clearAllScans,
-    getSettings,
-    saveSettings,
-    getAnalytics,
-    updateAnalytics,
-    exportData,
-    importData,
-    clearAllData,
-};

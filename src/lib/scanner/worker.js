@@ -3,9 +3,8 @@
  * Runs secret detection off the main thread
  */
 
-import { scanContent, scanFiles, quickScan, isScannableFile } from './engine.js';
+import { scanContent, scanFiles } from './engine.js';
 
-// Message handler
 self.onmessage = async (event) => {
     const { id, type, payload } = event.data;
 
@@ -21,7 +20,6 @@ self.onmessage = async (event) => {
                 result = await scanFiles(
                     payload.files,
                     payload.options,
-                    // Progress callback - send to main thread
                     (progress) => {
                         self.postMessage({
                             id,
@@ -30,14 +28,6 @@ self.onmessage = async (event) => {
                         });
                     }
                 );
-                break;
-
-            case 'quickScan':
-                result = quickScan(payload.content);
-                break;
-
-            case 'isScannableFile':
-                result = isScannableFile(payload.filename);
                 break;
 
             default:
@@ -62,5 +52,4 @@ self.onmessage = async (event) => {
     }
 };
 
-// Signal ready
 self.postMessage({ type: 'ready' });

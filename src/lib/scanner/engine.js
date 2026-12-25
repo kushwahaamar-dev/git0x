@@ -4,7 +4,7 @@
  */
 
 import { SECRET_PATTERNS } from './patterns.js';
-import { calculateEntropy, findEntropySecrets } from './entropy.js';
+import { calculateEntropy, findEntropySecrets, buildLineStarts, lineNumberAt } from './entropy.js';
 import { isFalsePositive } from './filters.js';
 import { analyzeContext, isTestFile, isSensitiveFile } from './context.js';
 
@@ -28,33 +28,6 @@ const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const PATTERN_ENTRIES = Object.entries(SECRET_PATTERNS);
 
 /**
- * Build sorted array of line start offsets in O(N)
- */
-function buildLineStarts(content) {
-    const starts = [0];
-    let pos = content.indexOf('\n');
-    while (pos !== -1) {
-        starts.push(pos + 1);
-        pos = content.indexOf('\n', pos + 1);
-    }
-    return starts;
-}
-
-/**
- * 1-based line number for a character index via O(log L) binary search
- */
-function getLineNumber(lineStarts, index) {
-    let lo = 0;
-    let hi = lineStarts.length - 1;
-    while (lo <= hi) {
-        const mid = (lo + hi) >>> 1;
-        if (lineStarts[mid] <= index) lo = mid + 1;
-        else hi = mid - 1;
-    }
-    return lo;
-}
-
-/**
  * Mask secret for display; never reveals full secret when length > 0
  */
 export function maskSecret(secret, visibleChars = 4) {
@@ -69,9 +42,6 @@ export function maskSecret(secret, visibleChars = 4) {
     return `${start}${'*'.repeat(maskedLen)}${end}`;
 }
 
-/**
- * Check if file should be scanned
- */
 export function isScannableFile(filename) {
     if (!filename || typeof filename !== 'string') return false;
     const lower = filename.toLowerCase();
@@ -101,9 +71,6 @@ function calculateConfidence(config, context, entropy, validated) {
     return Math.max(0, Math.min(100, confidence));
 }
 
-/**
- * Main scanning function - multi-layer pipeline
- */
 export async function scanContent(content, filename = 'unknown', options = {}) {
     if (!content || typeof content !== 'string') return [];
 
@@ -128,7 +95,6 @@ export async function scanContent(content, filename = 'unknown', options = {}) {
         return lineStarts;
     };
 
-    // ========== LAYER 1: Pattern Matching ==========
     if (enablePatterns) {
         for (let i = 0; i < PATTERN_ENTRIES.length; i++) {
             const [patternKey, config] = PATTERN_ENTRIES[i];
@@ -140,17 +106,14 @@ export async function scanContent(content, filename = 'unknown', options = {}) {
                     ? (match[config.extractGroup] || match[0])
                     : match[0];
 
-                // Dedup
                 const key = `${patternKey}:${match.index}:${matchStr}`;
                 if (seenMatches.has(key)) continue;
                 seenMatches.add(key);
 
-                // ========== LAYER 2: False Positive Filter ==========
                 if (isFalsePositive(matchStr, { allowUUID: config.allowUUID })) {
                     continue;
                 }
 
-                // ========== LAYER 3: Context Analysis ==========
                 const context = analyzeContext(content, matchStr, match.index, filename, fileFlags);
 
                 if (config.contextRequired) {
@@ -160,19 +123,17 @@ export async function scanContent(content, filename = 'unknown', options = {}) {
                     if (!hasRequired) continue;
                 }
 
-                // ========== LAYER 4: Pattern Validation ==========
                 const hasValidator = Boolean(config.validate);
                 if (hasValidator && !config.validate(matchStr)) {
                     continue;
                 }
 
-                // ========== LAYER 5: Confidence Scoring ==========
                 const entropy = calculateEntropy(matchStr);
                 const confidence = calculateConfidence(config, context, entropy, hasValidator);
 
                 if (confidence < minConfidence) continue;
 
-                const lineNumber = getLineNumber(getLines(), match.index);
+                const lineNumber = lineNumberAt(getLines(), match.index);
                 foundExact.add(matchStr);
 
                 findings.push({
@@ -202,7 +163,6 @@ export async function scanContent(content, filename = 'unknown', options = {}) {
         }
     }
 
-    // ========== LAYER 6: Entropy-based Detection (Fallback) ==========
     if (enableEntropy && !fileFlags.isTestFile) {
         const entropyFindings = findEntropySecrets(content, lineStarts);
 
@@ -256,9 +216,6 @@ export async function scanContent(content, filename = 'unknown', options = {}) {
     return findings;
 }
 
-/**
- * Scan multiple files
- */
 export async function scanFiles(files, options = {}, onProgress = null) {
     const allFindings = [];
     let scanned = 0;
@@ -327,7 +284,7 @@ export function quickScan(content) {
             if (config.validate && !config.validate(matchStr)) continue;
 
             if (!lineStarts) lineStarts = buildLineStarts(content);
-            const lineNumber = getLineNumber(lineStarts, match.index);
+            const lineNumber = lineNumberAt(lineStarts, match.index);
 
             findings.push({
                 type: patternKey,
@@ -342,11 +299,3 @@ export function quickScan(content) {
 
     return findings;
 }
-
-export default {
-    scanContent,
-    scanFiles,
-    quickScan,
-    maskSecret,
-    isScannableFile,
-};

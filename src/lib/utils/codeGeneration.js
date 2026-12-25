@@ -1,8 +1,3 @@
-// Pre-commit hook code generation for different languages
-
-/**
- * Generate Node.js pre-commit hook
- */
 export function generateNodeHook(options = {}) {
     const {
         blockCommit = true,
@@ -196,9 +191,6 @@ process.exit(0);
 `;
 }
 
-/**
- * Generate Python pre-commit hook
- */
 export function generatePythonHook(options = {}) {
     const {
         blockCommit = true,
@@ -320,9 +312,6 @@ if __name__ == '__main__':
 `;
 }
 
-/**
- * Generate Bash pre-commit hook
- */
 export function generateBashHook(options = {}) {
     const { blockCommit = true } = options;
 
@@ -398,9 +387,6 @@ ${blockCommit ? 'exit 1' : 'echo "⚠️  Warning mode: Commit allowed but secre
 `;
 }
 
-/**
- * Generate hook based on language
- */
 export function generateHook(language, options = {}) {
     switch (language) {
         case 'nodejs':
@@ -415,55 +401,3 @@ export function generateHook(language, options = {}) {
             return generateBashHook(options);
     }
 }
-
-/**
- * Generate installation instructions
- */
-export function getInstallInstructions(language) {
-    const base = `
-## Installation
-
-1. Navigate to your repository root
-2. Create the hooks directory if it doesn't exist:
-   \`\`\`bash
-   mkdir -p .git/hooks
-   \`\`\`
-3. Create the pre-commit hook file:
-   \`\`\`bash
-   touch .git/hooks/pre-commit
-   \`\`\`
-4. Copy the generated code into the file
-5. Make it executable:
-   \`\`\`bash
-   chmod +x .git/hooks/pre-commit
-   \`\`\`
-`;
-
-    const languageSpecific = {
-        nodejs: `
-### Node.js Requirements
-- Node.js 14+ must be installed
-- No additional dependencies required
-`,
-        python: `
-### Python Requirements
-- Python 3.6+ must be installed
-- No additional dependencies required
-`,
-        bash: `
-### Bash Requirements
-- Works on macOS, Linux, and WSL
-- No additional dependencies
-`
-    };
-
-    return base + (languageSpecific[language] || languageSpecific.bash);
-}
-
-export default {
-    generateHook,
-    generateNodeHook,
-    generatePythonHook,
-    generateBashHook,
-    getInstallInstructions
-};

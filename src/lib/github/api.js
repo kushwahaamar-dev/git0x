@@ -3,13 +3,7 @@
 const GITHUB_API_BASE = 'https://api.github.com';
 const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com';
 
-/**
- * Parse GitHub URL to extract owner and repo
- * @param {string} url - GitHub repository URL
- * @returns {object} - {owner, repo}
- */
 export function parseGitHubUrl(url) {
-    // Support various URL formats
     const patterns = [
         /github\.com\/([^/]+)\/([^/?#]+)/,  // https://github.com/owner/repo
         /github\.com:([^/]+)\/([^/.?#]+)/,  // git@github.com:owner/repo
@@ -28,12 +22,6 @@ export function parseGitHubUrl(url) {
     throw new Error('Invalid GitHub URL format');
 }
 
-/**
- * Fetch repository metadata
- * @param {string} owner - Repository owner
- * @param {string} repo - Repository name
- * @returns {object} - Repository data
- */
 export async function fetchRepoInfo(owner, repo) {
     const response = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`);
 
@@ -47,13 +35,6 @@ export async function fetchRepoInfo(owner, repo) {
     return response.json();
 }
 
-/**
- * Fetch repository file tree
- * @param {string} owner - Repository owner
- * @param {string} repo - Repository name
- * @param {string} branch - Branch name (default: default_branch)
- * @returns {Array} - Array of file objects
- */
 export async function fetchRepoTree(owner, repo, branch = 'main') {
     const response = await fetch(
         `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`
@@ -65,7 +46,6 @@ export async function fetchRepoTree(owner, repo, branch = 'main') {
 
     const data = await response.json();
 
-    // Filter to only blob (files) and apply file filters
     return data.tree
         .filter(item => item.type === 'blob')
         .map(item => ({
@@ -76,11 +56,6 @@ export async function fetchRepoTree(owner, repo, branch = 'main') {
         }));
 }
 
-/**
- * Check if a file should be scanned
- * @param {string} path - File path
- * @returns {boolean}
- */
 export function shouldScanFile(path) {
     const scannableExtensions = [
         '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
@@ -118,23 +93,13 @@ export function shouldScanFile(path) {
         '.spec.'
     ];
 
-    // Skip if matches skip pattern
     for (const skip of skipPatterns) {
         if (path.includes(skip)) return false;
     }
 
-    // Check if extension is scannable
     return scannableExtensions.some(ext => path.endsWith(ext));
 }
 
-/**
- * Fetch file content from raw.githubusercontent.com
- * @param {string} owner - Repository owner
- * @param {string} repo - Repository name
- * @param {string} branch - Branch name
- * @param {string} path - File path
- * @returns {string} - File content
- */
 export async function fetchFileContent(owner, repo, branch, path) {
     const url = `${RAW_GITHUB_BASE}/${owner}/${repo}/${branch}/${path}`;
     const response = await fetch(url);
@@ -146,15 +111,6 @@ export async function fetchFileContent(owner, repo, branch, path) {
     return response.text();
 }
 
-/**
- * Fetch multiple files in parallel with rate limiting
- * @param {string} owner - Repository owner
- * @param {string} repo - Repository name
- * @param {string} branch - Branch name
- * @param {Array} paths - Array of file paths
- * @param {function} onProgress - Progress callback
- * @returns {Array} - Array of {name, content} objects
- */
 export async function fetchFiles(owner, repo, branch, paths, onProgress = null) {
     const files = [];
     const batchSize = 5; // Fetch 5 files at a time to avoid rate limiting
@@ -192,28 +148,18 @@ export async function fetchFiles(owner, repo, branch, paths, onProgress = null) 
     return files;
 }
 
-/**
- * Full repository scan workflow
- * @param {string} url - GitHub repository URL
- * @param {function} onProgress - Progress callback
- * @returns {object} - {repoInfo, files, tree}
- */
 export async function scanGitHubRepo(url, onProgress = null) {
-    // Parse URL
     const { owner, repo } = parseGitHubUrl(url);
 
     if (onProgress) onProgress({ phase: 'info', message: 'Fetching repository info...' });
 
-    // Get repo info
     const repoInfo = await fetchRepoInfo(owner, repo);
     const branch = repoInfo.default_branch || 'main';
 
     if (onProgress) onProgress({ phase: 'tree', message: 'Fetching file tree...' });
 
-    // Get file tree
     const tree = await fetchRepoTree(owner, repo, branch);
 
-    // Filter scannable files
     const scannableFiles = tree.filter(f => shouldScanFile(f.path));
 
     if (onProgress) {
@@ -227,7 +173,6 @@ export async function scanGitHubRepo(url, onProgress = null) {
     // Limit to first 50 files for demo (avoid rate limiting)
     const filesToFetch = scannableFiles.slice(0, 50);
 
-    // Fetch file contents
     const files = await fetchFiles(
         owner,
         repo,
@@ -258,13 +203,3 @@ export async function scanGitHubRepo(url, onProgress = null) {
         tree: scannableFiles
     };
 }
-
-export default {
-    parseGitHubUrl,
-    fetchRepoInfo,
-    fetchRepoTree,
-    fetchFileContent,
-    fetchFiles,
-    shouldScanFile,
-    scanGitHubRepo
-};
