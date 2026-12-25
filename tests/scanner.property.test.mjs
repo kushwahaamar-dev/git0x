@@ -19,7 +19,7 @@ import {
     isUUID,
     isBenignVariableName,
 } from '../src/lib/scanner/filters.js';
-import { analyzeContext } from '../src/lib/scanner/context.js';
+import { analyzeContext, extractVariableName } from '../src/lib/scanner/context.js';
 
 function createRng(seed) {
     let s = seed >>> 0;
@@ -298,4 +298,41 @@ test('Property: scanFiles summary accounting and isScannableFile invariants', as
     const cc = analyzeCharacterClasses('aB3!');
     assert.equal(cc.count, 4);
     assert.equal(cc.hasMultiple, true);
+});
+
+test('extractVariableName matches the original patterns and stays linear on long identifier runs', () => {
+    const original = [
+        /(?:const|let|var|export)\s+(\w+)\s*=/,
+        /(\w+)\s*[:=]\s*["'`]/,
+        /"?(\w+)"?\s*:\s*["'`]/,
+        /(\w+)\s*=\s*["'`]/,
+        /\.(\w+)\s*=\s*["'`]/,
+        /\[['"](\w+)['"]\]\s*=\s*["'`]/,
+    ];
+    const reference = (line) => {
+        for (const re of original) {
+            const m = re.exec(line);
+            if (m) return m[1];
+        }
+        return null;
+    };
+
+    let seed = 0x7661726e;
+    const rng = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    };
+    const atoms = ['a', 'b9', '_', 'key', 'API_KEY', ' ', '  ', ':', '=', '"', "'", '`', '.', '[', ']', 'const ', 'let ', 'export ', '-', '{', '}'];
+    for (let i = 0; i < 3000; i++) {
+        let line = '';
+        const n = 1 + Math.floor(rng() * 14);
+        for (let j = 0; j < n; j++) line += atoms[Math.floor(rng() * atoms.length)];
+        assert.equal(extractVariableName(line), reference(line), JSON.stringify(line));
+    }
+
+    const hex = 'ab12cd34'.repeat(8000);
+    const started = performance.now();
+    assert.equal(extractVariableName(`"data": "${hex}`), 'data');
+    assert.equal(extractVariableName(hex), null);
+    assert.ok(performance.now() - started < 1000, 'extractVariableName took too long on a 64k identifier run');
 });

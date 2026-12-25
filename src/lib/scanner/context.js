@@ -28,11 +28,13 @@ const SENSITIVE_FILE_PATTERNS = [
     /config\.(prod|production)/i,
 ];
 
+// (?<!\w) keeps these linear: without it a failed match retries from every position inside a long
+// identifier or hex run, which is quadratic on single-line files such as minified JSON.
 const VAR_NAME_PATTERNS = [
     /(?:const|let|var|export)\s+(\w+)\s*=/,
-    /(\w+)\s*[:=]\s*["'`]/,
-    /"?(\w+)"?\s*:\s*["'`]/,
-    /(\w+)\s*=\s*["'`]/,
+    /(?<!\w)(\w+)\s*[:=]\s*["'`]/,
+    /"?(?<!\w)(\w+)"?\s*:\s*["'`]/,
+    /(?<!\w)(\w+)\s*=\s*["'`]/,
     /\.(\w+)\s*=\s*["'`]/,
     /\[['"](\w+)['"]\]\s*=\s*["'`]/,
 ];
