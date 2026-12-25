@@ -1,12 +1,15 @@
 // GitHub API integration for public repository scanning
 
+import { isScannableFile } from '../scanner/engine.js';
+
 const GITHUB_API_BASE = 'https://api.github.com';
 const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com';
+const MAX_FILES = 50;
 
 export function parseGitHubUrl(url) {
     const patterns = [
         /github\.com\/([^/]+)\/([^/?#]+)/,  // https://github.com/owner/repo
-        /github\.com:([^/]+)\/([^/.?#]+)/,  // git@github.com:owner/repo
+        /github\.com:([^/]+)\/([^/?#]+)/,  // git@github.com:owner/repo
     ];
 
     for (const pattern of patterns) {
@@ -37,7 +40,7 @@ export async function fetchRepoInfo(owner, repo) {
 
 export async function fetchRepoTree(owner, repo, branch = 'main') {
     const response = await fetch(
-        `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`
+        `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`
     );
 
     if (!response.ok) {
@@ -46,62 +49,22 @@ export async function fetchRepoTree(owner, repo, branch = 'main') {
 
     const data = await response.json();
 
-    return data.tree
-        .filter(item => item.type === 'blob')
-        .map(item => ({
-            path: item.path,
-            size: item.size || 0,
-            sha: item.sha,
-            url: item.url
-        }));
-}
-
-export function shouldScanFile(path) {
-    const scannableExtensions = [
-        '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
-        '.py', '.pyw',
-        '.java', '.kt', '.scala',
-        '.go',
-        '.rb', '.erb',
-        '.php',
-        '.env', '.env.local', '.env.example', '.env.development', '.env.production',
-        '.yml', '.yaml',
-        '.json',
-        '.xml',
-        '.toml',
-        '.ini', '.cfg', '.conf',
-        '.properties',
-        '.sh', '.bash', '.zsh',
-        '.tf', '.tfvars'
-    ];
-
-    const skipPatterns = [
-        'node_modules/',
-        'vendor/',
-        'dist/',
-        'build/',
-        '.git/',
-        '__pycache__/',
-        '.min.js',
-        '.min.css',
-        '.map',
-        'package-lock.json',
-        'yarn.lock',
-        'pnpm-lock.yaml',
-        '.snap',
-        '.test.',
-        '.spec.'
-    ];
-
-    for (const skip of skipPatterns) {
-        if (path.includes(skip)) return false;
-    }
-
-    return scannableExtensions.some(ext => path.endsWith(ext));
+    return {
+        truncated: Boolean(data.truncated),
+        files: data.tree
+            .filter(item => item.type === 'blob')
+            .map(item => ({
+                path: item.path,
+                size: item.size || 0,
+                sha: item.sha,
+                url: item.url
+            }))
+    };
 }
 
 export async function fetchFileContent(owner, repo, branch, path) {
-    const url = `${RAW_GITHUB_BASE}/${owner}/${repo}/${branch}/${path}`;
+    const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+    const url = `${RAW_GITHUB_BASE}/${owner}/${repo}/${encodeURIComponent(branch)}/${encodedPath}`;
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -158,9 +121,9 @@ export async function scanGitHubRepo(url, onProgress = null) {
 
     if (onProgress) onProgress({ phase: 'tree', message: 'Fetching file tree...' });
 
-    const tree = await fetchRepoTree(owner, repo, branch);
+    const { files: tree, truncated: treeTruncated } = await fetchRepoTree(owner, repo, branch);
 
-    const scannableFiles = tree.filter(f => shouldScanFile(f.path));
+    const scannableFiles = tree.filter(f => isScannableFile(f.path));
 
     if (onProgress) {
         onProgress({
@@ -171,7 +134,7 @@ export async function scanGitHubRepo(url, onProgress = null) {
     }
 
     // Limit to first 50 files for demo (avoid rate limiting)
-    const filesToFetch = scannableFiles.slice(0, 50);
+    const filesToFetch = scannableFiles.slice(0, MAX_FILES);
 
     const files = await fetchFiles(
         owner,
@@ -200,6 +163,8 @@ export async function scanGitHubRepo(url, onProgress = null) {
             url: repoInfo.html_url
         },
         files,
-        tree: scannableFiles
+        tree: filesToFetch,
+        omittedFiles: scannableFiles.length - filesToFetch.length,
+        treeTruncated
     };
 }

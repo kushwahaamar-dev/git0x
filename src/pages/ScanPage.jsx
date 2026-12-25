@@ -43,7 +43,11 @@ export default function ScanPage() {
                 repoName: repoData.repoInfo.fullName,
                 repoUrl: url,
                 findings: results.findings,
-                summary: results.summary,
+                summary: {
+                    ...results.summary,
+                    notScanned: repoData.omittedFiles,
+                    treeTruncated: repoData.treeTruncated,
+                },
             });
 
             await updateAnalytics(results);

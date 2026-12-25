@@ -151,6 +151,13 @@ export default function ResultsPage() {
                     <p className="text-sm text-[var(--color-text-muted)] mt-1">
                         {summary?.scannedFiles || 0} files scanned • {new Date(result.timestamp).toLocaleString()}
                     </p>
+                    {(summary?.notScanned > 0 || summary?.treeTruncated) && (
+                        <p className="text-sm text-[var(--color-warning)] mt-1">
+                            Partial scan:
+                            {summary.notScanned > 0 && ` ${summary.notScanned} more scannable files were not checked.`}
+                            {summary.treeTruncated && ' GitHub truncated the file listing, so some files were never listed.'}
+                        </p>
+                    )}
                 </div>
 
                 <Button variant="secondary" size="sm" onClick={downloadReport}>

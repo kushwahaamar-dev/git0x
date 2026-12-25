@@ -13,14 +13,16 @@ const SCANNABLE_EXTENSIONS = [
     '.py', '.pyw', '.rb', '.php', '.java', '.go', '.rs', '.swift', '.kt',
     '.env', '.yml', '.yaml', '.json', '.xml', '.toml', '.ini', '.cfg',
     '.sh', '.bash', '.zsh', '.ps1',
-    '.sql', '.tf', '.tfvars',
+    '.sql', '.tf', '.tfvars', '.scala', '.erb',
+    '.env.local', '.env.example', '.env.development', '.env.production',
     '.dockerfile', 'dockerfile',
     '.md', '.txt', '.conf', '.properties',
 ];
 
-const SKIP_PATTERNS = [
-    'node_modules', 'vendor', '.git', 'dist', 'build', '__pycache__',
-    '.min.js', '.min.css', '.map', 'package-lock.json', 'yarn.lock',
+const SKIP_DIRS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', '__pycache__']);
+
+const SKIP_SUFFIXES = [
+    '.min.js', '.min.css', '.map', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml',
 ];
 
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -45,8 +47,12 @@ export function maskSecret(secret, visibleChars = 4) {
 export function isScannableFile(filename) {
     if (!filename || typeof filename !== 'string') return false;
     const lower = filename.toLowerCase();
-    for (let i = 0; i < SKIP_PATTERNS.length; i++) {
-        if (lower.includes(SKIP_PATTERNS[i])) return false;
+    const segments = lower.replace(/\\/g, '/').split('/');
+    for (let i = 0; i < segments.length - 1; i++) {
+        if (SKIP_DIRS.has(segments[i])) return false;
+    }
+    for (let i = 0; i < SKIP_SUFFIXES.length; i++) {
+        if (lower.endsWith(SKIP_SUFFIXES[i])) return false;
     }
     for (let i = 0; i < SCANNABLE_EXTENSIONS.length; i++) {
         if (lower.endsWith(SCANNABLE_EXTENSIONS[i])) return true;

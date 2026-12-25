@@ -305,7 +305,7 @@ def main():
 ${showSuggestions ? '        print("     💡 Suggestion: Move to environment variable")' : ''}
         print()
     
-    ${blockCommit ? 'return 1' : 'print("⚠️  Warning mode: Commit allowed but secrets detected!")\\n    return 0'}
+    ${blockCommit ? 'return 1' : 'print("⚠️  Warning mode: Commit allowed but secrets detected!")\n    return 0'}
 
 if __name__ == '__main__':
     sys.exit(main())
@@ -340,12 +340,13 @@ SECRETS_FOUND=0
 FINDINGS=""
 
 # Patterns to detect
-declare -A PATTERNS
-PATTERNS["AWS_KEY"]="AKIA[0-9A-Z]{16}"
-PATTERNS["STRIPE_KEY"]="sk_(live|test)_[0-9a-zA-Z]{24,}"
-PATTERNS["GITHUB_TOKEN"]="gh[ps]_[a-zA-Z0-9]{36,}"
-PATTERNS["PRIVATE_KEY"]="-----BEGIN.*PRIVATE KEY-----"
-PATTERNS["MONGODB_URL"]="mongodb(\\+srv)?://[^[:space:]]+"
+PATTERNS=(
+    "AWS_KEY=AKIA[0-9A-Z]{16}"
+    "STRIPE_KEY=sk_(live|test)_[0-9a-zA-Z]{24,}"
+    "GITHUB_TOKEN=gh[ps]_[a-zA-Z0-9]{36,}"
+    "PRIVATE_KEY=-----BEGIN.*PRIVATE KEY-----"
+    "MONGODB_URL=mongodb(\\+srv)?://[^[:space:]]+"
+)
 
 # Scan each staged file
 for FILE in $STAGED_FILES; do
@@ -353,8 +354,9 @@ for FILE in $STAGED_FILES; do
         continue
     fi
     
-    for PATTERN_NAME in "\${!PATTERNS[@]}"; do
-        PATTERN="\${PATTERNS[$PATTERN_NAME]}"
+    for ENTRY in "\${PATTERNS[@]}"; do
+        PATTERN_NAME="\${ENTRY%%=*}"
+        PATTERN="\${ENTRY#*=}"
         
         MATCHES=$(grep -nE "$PATTERN" "$FILE" 2>/dev/null)
         
@@ -383,7 +385,7 @@ echo "  - Fix the issues and try again"
 echo "  - Use 'git commit --no-verify' to bypass (NOT RECOMMENDED)"
 echo ""
 
-${blockCommit ? 'exit 1' : 'echo "⚠️  Warning mode: Commit allowed but secrets detected!"\\nexit 0'}
+${blockCommit ? 'exit 1' : 'echo "⚠️  Warning mode: Commit allowed but secrets detected!"\nexit 0'}
 `;
 }
 

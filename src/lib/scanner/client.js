@@ -5,11 +5,13 @@
  */
 
 let worker = null;
+let workerFailed = false;
 let messageId = 0;
 const pendingMessages = new Map();
 const progressCallbacks = new Map();
 
 function initWorker() {
+    if (workerFailed) return null;
     if (worker) return worker;
 
     try {
@@ -43,7 +45,19 @@ function initWorker() {
         };
 
         worker.onerror = (error) => {
-            console.error('[Scanner] Worker error:', error);
+            console.error('[Scanner] Worker error, using main thread:', error);
+            workerFailed = true;
+            worker.terminate();
+            worker = null;
+
+            const stranded = [...pendingMessages.entries()];
+            pendingMessages.clear();
+            for (const [id, pending] of stranded) {
+                const onProgress = progressCallbacks.get(id);
+                progressCallbacks.delete(id);
+                runOnMainThread(pending.type, pending.payload, onProgress)
+                    .then(pending.resolve, pending.reject);
+            }
         };
 
         return worker;
@@ -53,26 +67,27 @@ function initWorker() {
     }
 }
 
+function runOnMainThread(type, payload, onProgress) {
+    return import('./engine.js').then((engine) => {
+        switch (type) {
+            case 'scanContent':
+                return engine.scanContent(payload.content, payload.filename, payload.options);
+            case 'scanFiles':
+                return engine.scanFiles(payload.files, payload.options, onProgress);
+            default:
+                throw new Error(`Unknown type: ${type}`);
+        }
+    });
+}
+
 function sendMessage(type, payload, onProgress) {
     const w = initWorker();
 
-    // Fallback to main thread if worker unavailable
-    if (!w) {
-        return import('./engine.js').then((engine) => {
-            switch (type) {
-                case 'scanContent':
-                    return engine.scanContent(payload.content, payload.filename, payload.options);
-                case 'scanFiles':
-                    return engine.scanFiles(payload.files, payload.options, onProgress);
-                default:
-                    throw new Error(`Unknown type: ${type}`);
-            }
-        });
-    }
+    if (!w) return runOnMainThread(type, payload, onProgress);
 
     return new Promise((resolve, reject) => {
         const id = ++messageId;
-        pendingMessages.set(id, { resolve, reject });
+        pendingMessages.set(id, { resolve, reject, type, payload });
 
         if (onProgress) {
             progressCallbacks.set(id, onProgress);
